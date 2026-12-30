@@ -1,17 +1,22 @@
-# AI-Powered Customer Complaint Management System (Pharma QMS)
+# AI Customer Complaint Management System for Pharma Quality Teams (QMS)
 
-An AI-assisted Customer Complaint Management module for a pharmaceutical (API/FDF) manufacturer.
-A QA reviewer chats with an **AI Copilot**: paste a raw complaint email or attach a PDF/DOCX/EML,
-and a LangGraph agent pipeline backed by Groq extracts the QMS-relevant fields, writes a summary,
-and runs an AI risk assessment — auto-populating a "Log Customer Complaint" form. Follow-up chat
-messages can either ask questions about the complaint or **correct specific fields** (e.g. "actually
-the batch number is X"), which the AI Copilot patches directly into the form. Once committed, the
-complaint is persisted and visible to reviewers ("the people on the other side") in a complaints
-list with a detail/status-management view.
+An AI assistant that turns raw customer complaints into structured quality records. Paste a complaint
+email, or attach a PDF, DOCX or EML file, and a pipeline of LangGraph agents extracts the details,
+writes a summary, assesses the risk and fills in the complaint form for you.
+
+It is built for quality assurance (QA) teams at pharmaceutical manufacturers, where every complaint has
+to be logged, classified and followed up. A reviewer can then:
+
+- **Correct the form by chatting**, for example "actually the batch number is XYZ-999"
+- **Ask questions** about the complaint and get answers based on its own data
+- **Save the record** and track its status on a separate review page
+
+Built with React, Redux Toolkit, FastAPI, LangGraph, Groq and PostgreSQL. It runs with one Docker
+Compose command.
 
 ## Contents
 
-- [Features checklist](#features-checklist)
+- [Features](#features)
 - [Tech stack](#tech-stack)
 - [Architecture / how it works](#architecture--how-it-works)
 - [Getting started](#getting-started)
@@ -21,21 +26,21 @@ list with a detail/status-management view.
 - [Troubleshooting](#troubleshooting)
 - [Notes / known limitations](#notes--known-limitations)
 
-## Features checklist
+## Features
 
-Mandatory stack:
+Core stack:
 - [x] React + Redux Toolkit frontend
 - [x] FastAPI backend
 - [x] LangGraph AI agent framework (3-node `StateGraph`)
-- [x] Groq LLM (`gemma2-9b-it` requested — decommissioned by Groq, see note below)
+- [x] Groq LLM, with a configurable model (see the note below)
 - [x] PostgreSQL database
 - [x] Google Inter font
 
-Bonus features implemented:
+Highlights:
 - [x] **Complaint Summary** — AI-generated summary of every complaint
 - [x] **AI Risk Classification** — severity (Critical/Major/Minor), priority, and a suggested next action
 - [x] **CAPA recommendation** — AI flags whether a formal CAPA investigation is warranted
-- [x] Conversational field correction — chat-driven patch of specific form fields, beyond the base assignment scope
+- [x] Conversational field correction — chat-driven patch of specific form fields
 - [x] Reviewer/back-office view — a second surface (complaint list + detail page) for QA staff to review and update status
 
 ## Tech stack
@@ -45,17 +50,15 @@ Bonus features implemented:
 | Frontend          | React + Redux Toolkit (Vite)                                             |
 | Backend           | FastAPI (Python)                                                          |
 | AI orchestration  | LangGraph (`extract_fields -> summarize -> classify_risk`)                |
-| LLM               | Groq `llama-3.3-70b-versatile` (see note below)                          |
+| LLM               | Groq, set with `GROQ_EXTRACTION_MODEL`                            |
 | Database          | PostgreSQL                                                                |
 | Font              | Google Inter                                                              |
 | Runtime           | Docker Compose (postgres + backend + frontend), fully containerized      |
 
-> **Note on model choice:** the assignment names Groq's `gemma2-9b-it`. As of this build, Groq has
-> fully decommissioned that model (confirmed via `GET /openai/v1/models` — it no longer appears in
-> the account's model list at all, not just flagged deprecated). The assignment explicitly allows
-> `llama-3.3-70b-versatile` as an alternative, so that's the default here
-> (`backend/app/config.py`, overridable via the `GROQ_EXTRACTION_MODEL` env var if Groq's catalog
-> changes again).
+> **Choose a current model first.** The default in this repository is `llama-3.3-70b-versatile`, which
+> Groq [shut down on 16 August 2026](https://console.groq.com/docs/deprecations) for free and developer
+> accounts. Set `GROQ_EXTRACTION_MODEL` in `.env` to a model Groq currently offers. Groq suggests
+> `openai/gpt-oss-120b` as the replacement; it has not been tested with this project yet.
 
 ## Architecture / how it works
 
@@ -119,13 +122,16 @@ Bonus features implemented:
 
 ### Run it
 
-1. From the project root, copy the env template:
+1. Clone the repository and copy the env template:
    ```bash
+   git clone https://github.com/Krupa1316/AIVOAProject.git
+   cd AIVOAProject
    cp .env.example .env
    ```
-2. Open `.env` and set your key:
+2. Open `.env` and set your key and a current model:
    ```
    GROQ_API_KEY=gsk_your_key_here
+   GROQ_EXTRACTION_MODEL=openai/gpt-oss-120b
    ```
 3. Build and start everything:
    ```bash
@@ -171,7 +177,7 @@ text. See [`sample_data`](sample_data) and try:
 ## Project structure
 
 ```
-testProject/
+AIVOAProject/
 ├── docker-compose.yml       # postgres + backend + frontend
 ├── .env.example
 ├── sample_data/             # sample pharma complaints (txt/email + pdf) for demoing all intake paths
@@ -237,4 +243,4 @@ Full interactive docs (try requests directly) are at `http://localhost:8000/docs
 - There is no authentication/roles — the "reviewer" detail view is a single shared page, consistent
   with the rest of this demo-scale build.
 - This project ships with a manual end-to-end smoke test (see the demo walkthrough above) rather than
-  an automated test suite, given the assignment's time constraints.
+  an automated test suite.
